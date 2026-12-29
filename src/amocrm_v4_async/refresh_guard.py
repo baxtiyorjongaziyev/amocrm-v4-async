@@ -30,8 +30,9 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
-from typing import Any, Callable, Dict, Optional
+from typing import Any
 
 import structlog
 
@@ -103,7 +104,7 @@ def refresh_lock():
                 pass
 
 
-def _access_token_still_valid(token_data: Optional[Dict[str, Any]], skew_s: int = 120) -> bool:
+def _access_token_still_valid(token_data: dict[str, Any] | None, skew_s: int = 120) -> bool:
     """DB'dan qayta o'qilgan payload hali API uchun yaroqlimi.
 
     ``expires_at`` kelajakда (skew zaxirasi bilan) va access_token bo'lса — ha.
@@ -121,8 +122,8 @@ def _access_token_still_valid(token_data: Optional[Dict[str, Any]], skew_s: int 
 
 def refresh_with_guard(
     do_refresh: Callable[[], bool],
-    reload_freshest: Callable[[], Optional[Dict[str, Any]]],
-    apply_token: Callable[[Dict[str, Any]], None],
+    reload_freshest: Callable[[], dict[str, Any] | None],
+    apply_token: Callable[[dict[str, Any]], None],
 ) -> bool:
     """Sinmaydigan refresh oqimi.
 
@@ -165,9 +166,9 @@ def refresh_with_guard(
         return False
 
 
-def _safe_call(fn: Callable[[], Optional[Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
+def _safe_call(fn: Callable[[], dict[str, Any] | None]) -> dict[str, Any] | None:
     try:
         return fn()
-    except Exception as exc:  # pragma: no cover - defensiv
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - defensiv
         logger.warning("[AMOCRM REFRESH GUARD] reload xatosi: %s", type(exc).__name__)
         return None
